@@ -1,56 +1,65 @@
-# DocPilot Studio
+# Agentic AI Workflow Application for Technical Documentation
 
-**An agentic AI workflow application for technical documentation**
+This application helps technical writers create and improve documentation using existing sources. The author describes what readers need to accomplish. A **writing agent** plans the guide and drafts the instructions, a **research agent** investigates gaps in the evidence, and a **review agent** independently checks each draft.
 
-> **Public demonstration only.** This README illustrates the workflow with a real example. The full application, source code and internal agent instructions remain private to protect them from unauthorized copying. This repository contains no runnable version of Studio.
+The writing agent uses the research findings and review feedback to revise the guide. The author can inspect the sources and request changes at each stage. The workflow requires the author’s approval of the outline, each section and the complete guide.
 
-DocPilot Studio helps technical writers turn a brief into a reviewed Markdown guide. It keeps the source passages, editorial decisions and approved text together so an author can see what supports an instruction and decide when it is ready to publish.
-
-## From a brief to an approved guide
-
-An earlier test used Studio’s Live mode with the OpenAI API. The brief asked for a one-section guide for beginners who already had the Kubernetes settings page open in Rancher Desktop 1.25. It called for the exact setting, its effect on the application and what happens to existing resources.
-
-**Approved output from the test**
-
-> **Enable Kubernetes in Rancher Desktop 1.25**
->
-> To enable Kubernetes in Rancher Desktop 1.25, select the **Enable Kubernetes** checkbox on the open Kubernetes settings page.
->
-> Rancher Desktop restarts when you enable or disable Kubernetes. If you disable Kubernetes, existing resources are not deleted. They become available again when you re-enable Kubernetes.
-
-The [Rancher Desktop 1.25 manual](https://docs.rancherdesktop.io/1.25/ui/preferences/kubernetes/) documents these effects. The test covered the documentation workflow and export. It did not run Kubernetes.
-
-**What happened during review**
-
-- Asking what happens to existing resources produced an explanation and left the draft unchanged.
-- A request to remove a repeated “again” in the last sentence produced a proposed edit. The previous wording stayed in place until the edit was applied.
-- Studio rechecked the revised section and required fresh approval. The exported Markdown matched the copy inside the ZIP archive.
-
-## The six stages
-
-| Stage | What Studio does | What the author does |
-| --- | --- | --- |
-| Planning | Identifies the audience, starting point and intended result. | Clarifies requirements and starts Research. |
-| Research | Checks sources, records supporting passages and identifies gaps. | Can inspect findings, ask questions or suggest a source. |
-| Outline | Organizes supported material into sections, subsections and points to cover. | Requests changes or accepts the outline to begin Writing. |
-| Writing | Drafts and reviews one section at a time. | Requests edits or accepts each section. |
-| Reviewing | Checks the assembled guide after the last section is accepted. Rechecks affected sections after edits. | Reviews the complete guide and approves the final text. |
-| Finalization | Prepares the approved documents for download. | Saves Markdown files individually or in a ZIP archive. |
+> **Public demonstration only.** This repository illustrates how the agents collaborate. The full application, source code and agent instructions remain private to protect the implementation.
 
 ## How the agents work together
 
-The Windows application runs a local browser interface. A Python controller coordinates three AI roles through the OpenAI API. The **writer** identifies what the guide needs to explain, the **researcher** checks the evidence, and the **reviewer** checks the draft against the requirements and sources. The writer evaluates the reviewer’s feedback and revises the draft before the author sees it.
+The application coordinates the three agents and keeps the supporting passages and the author’s decisions with each draft. It retrieves relevant documentation through a local **Model Context Protocol (MCP) server**.
 
-The researcher can consult Rancher Desktop and Kubernetes manuals through a read-only Model Context Protocol (MCP) server. For custom Live tasks, Studio can also search approved publishers’ documentation when a relevant fact is missing.
+During research, the **writing agent** compares the available information with the plan. If guidance is missing or contradictory, the **research agent** investigates a specific question and returns findings, citations and any remaining uncertainty. The writing agent uses those findings to decide which instructions the sources support.
 
-If a procedure lacks support, Studio can leave it out, identify the omission and continue with the supported material. Some problems, such as damaged source records, still require attention. Studio does not run the documented commands on the reader’s computer. The author remains responsible for testing product behavior.
+During writing, the **review agent** checks each draft against the requirements, outline and sources without seeing the writing agent’s rationale. The writing agent evaluates the feedback and corrects confirmed problems. The review agent checks each revision before the author receives the section for approval.
 
-## Project and access
+```mermaid
+sequenceDiagram
+    participant R as Research agent
+    participant W as Writing agent
+    participant V as Review agent
+    Note over R,V: The author sets the goal. The writing agent proposes a plan.
+    Note over R,V: The application retrieves passages through the MCP server.
+    W->>R: Focused question if needed
+    R-->>W: Findings, sources and gaps
+    Note over R,V: The writing agent proposes an outline for author approval.
+    W->>V: Section draft and evidence
+    V-->>W: Independent review
+    W->>V: Revised section if needed
+    V-->>W: Fresh review of revisions
+    Note over R,V: The author can accept the section or request changes.
+```
 
-[@mike1fernand](https://github.com/mike1fernand) designed the documentation workflow, specified the author approval steps and evaluated Studio with documentation tasks. Development used AI-assisted coding.
+## Where the information comes from
 
-You can request a walkthrough or workflow diagram from the maintainer through the **Issues** tab. Requests are public, so leave out confidential information.
+In this example, the MCP server provides a searchable collection of **Rancher Desktop and Kubernetes** documentation. Each passage includes its heading, source link and manual version so the agents can check whether the instructions apply to the reader’s environment.
 
-## Rights
+The server also catalogs links and notes from issue trackers, **SUSE Forums** and **Discuss Kubernetes**. These are leads for investigation. The application’s MCP connection selects official manual passages and excludes forum entries. During research, the application can also search approved publishers’ websites for missing information.
 
-All rights reserved in the original DocPilot Studio source code. This overview grants no permission to reuse, modify or redistribute that code. Third-party materials remain subject to their respective terms.
+Suppose a draft tells readers how to disable Kubernetes but omits the consequences. The [Rancher Desktop 1.25 manual](https://docs.rancherdesktop.io/1.25/ui/preferences/kubernetes/) confirms that Rancher Desktop restarts and retains existing resources. The writing agent can add this information, and the review agent can check that the restart warning appears **before** the step that triggers it.
+
+## How the author guides the work
+
+1. **Planning** — The author defines the audience and task. The writing agent clarifies decisions that affect the instructions and proposes a plan.
+2. **Research** — The author starts research. The agents check the sources and can flag and omit unsupported steps while continuing with the supported material.
+3. **Outline** — The writing agent can begin the outline automatically when research is complete. The author reviews the proposed sections, subsections and points to cover, then requests changes or approves the outline.
+4. **Writing** — The author reviews one checked section at a time, asks questions, requests revisions or accepts the section.
+5. **Reviewing** — After the last section is accepted, the application assembles the guide and checks internal links. The writing agent checks for contradictions, omissions and steps in the wrong order. Edited sections require fresh review and approval. The author approves the complete guide.
+6. **Finalization** — The author downloads the approved Markdown files individually or in a ZIP archive.
+
+The agents check instructions against documentation. The author remains responsible for testing the procedure in the target environment.
+
+## Tools and technologies
+
+- The **OpenAI API** connects the application to the AI model used for writing, research and review.
+- The **local MCP server** provides access to the documentation collection.
+- **DocPilot Studio** provides the browser interface authors use on Windows to review drafts and approve changes.
+
+## Project and rights
+
+[@mike1fernand](https://github.com/mike1fernand) designed the workflow, defined the author’s approval steps and evaluated the application. Development used AI-assisted coding.
+
+To request a walkthrough, use the **Issues** tab. Requests are public, so leave out confidential information.
+
+All rights reserved in the application’s original source code. This overview grants no permission to reuse, modify or redistribute that code. Third-party materials remain subject to their respective terms.
